@@ -1,4 +1,4 @@
-FROM oven/bun:slim
+FROM oven/bun:1.4.5-slim
 
 # System deps:
 #  - python3 + pip for yt-dlp + bgutil-pot-provider plugin
@@ -19,15 +19,16 @@ RUN apt-get update && \
         build-essential cmake git \
         curl ca-certificates unzip && \
     pip3 install --break-system-packages --no-cache-dir \
-        yt-dlp bgutil-ytdlp-pot-provider faster-whisper "av<17" && \
-    curl -fsSL https://deno.land/install.sh | sh -s -- -y && \
+        yt-dlp==2026.11.23 bgutil-ytdlp-pot-provider==2.0.2 \
+        faster-whisper==1.2.1 ctranslate2==4.9.1 "av<17" && \
+    curl -fsSL https://deno.land/install.sh | sh -s -- -y v2.9.8 && \
     mv /root/.deno/bin/deno /usr/local/bin/deno && \
     rm -rf /root/.deno /var/lib/apt/lists/*
 
 # Build whisper.cpp (CPU, no GPU deps). Build statically (BUILD_SHARED_LIBS=OFF)
 # so the whisper-cli binary is self-contained. Build only the whisper-cli
 # target to avoid the deprecation-warning shims in other example targets.
-RUN git clone --depth 1 --branch v1.7.4 https://github.com/ggerganov/whisper.cpp /opt/whisper.cpp && \
+RUN git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp /opt/whisper.cpp && \
     cmake -S /opt/whisper.cpp -B /opt/whisper.cpp/build \
         -DCMAKE_BUILD_TYPE=Release \
         -DBUILD_SHARED_LIBS=OFF \

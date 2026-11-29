@@ -17,7 +17,7 @@ The exact license texts installed for these packages are in:
 - `node_modules/busboy/LICENSE`
 - `node_modules/dompurify/LICENSE`
 - `node_modules/express/LICENSE`
-- `node_modules/marked/LICENSE.md`
+- `node_modules/marked/LICENSE`
 
 `marked`'s license file also contains the retained license notice for John
 Gruber's Markdown. Transitive npm dependencies are recorded in `bun.lock` and
@@ -39,10 +39,10 @@ production server. Its installed license text is in
 The following generated files are vendored so the reader UI does not require a
 third-party CDN at runtime:
 
-- `public/vendor/marked.umd.js` is Marked 17.0.1 under the MIT License. Its
+- `public/vendor/marked.umd.js` is Marked 18.3.0 under the MIT License. Its
   generated-file header and MarkedJS/Christopher Jeffrey copyright notices are
   preserved in the file.
-- `public/vendor/purify.min.js` is DOMPurify 3.3.1 under MPL-2.0 OR Apache-2.0.
+- `public/vendor/purify.min.js` is DOMPurify 3.5.0 under MPL-2.0 OR Apache-2.0.
   Its upstream license header is preserved in the file.
 
 Upstream project and license references:
