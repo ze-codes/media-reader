@@ -115,6 +115,10 @@ export function shouldRetryYoutubeAudioWithHls(output) {
     return /HTTP Error 403: Forbidden/i.test(String(output || ''));
 }
 
+export function shouldRetryYoutubeAudioWithTvWeb(output) {
+    return /Requested format is not available|The page needs to be reloaded/i.test(String(output || ''));
+}
+
 export function getCookiesInvalid() {
     refreshYoutubeCookieValidity();
     return cookiesInvalid;
@@ -642,20 +646,33 @@ export async function fetchAudio(video) {
         video.url,
     ];
 
+    const isYoutube = source === SOURCES.YOUTUBE;
     let downloadError = null;
     try {
-        await run('yt-dlp', audioArgs(ytArgsForSource(source), formatSelector), {
+        const sourceArgs = isYoutube ? youtubeArgs({ playerClients: 'default' }) : ytArgsForSource(source);
+        await run('yt-dlp', audioArgs(sourceArgs, formatSelector), {
             timeoutMs: 15 * 60 * 1000,
-            trackCookieValidity: source === SOURCES.YOUTUBE && shouldTrackYoutubeCookieValidity('audio'),
+            trackCookieValidity: isYoutube && shouldTrackYoutubeCookieValidity('audio'),
         });
     } catch (err) {
         downloadError = err;
     }
 
+    // Follow yt-dlp's maintained defaults first. The TV/web clients can still
+    // expose audio when the defaults return a playability or format error.
+    if (isYoutube && shouldRetryYoutubeAudioWithTvWeb(downloadError?.message)) {
+        try {
+            await run('yt-dlp', audioArgs(youtubeArgs(), formatSelector), { timeoutMs: 15 * 60 * 1000 });
+            downloadError = null;
+        } catch (err) {
+            downloadError = err;
+        }
+    }
+
     // Some authenticated YouTube responses expose direct audio URLs that allow
     // probes but reject full transfers. The segmented Safari HLS stream remains
     // usable, so retry only this 403 case through its lowest-bandwidth format.
-    if (source === SOURCES.YOUTUBE && shouldRetryYoutubeAudioWithHls(downloadError?.message)) {
+    if (isYoutube && shouldRetryYoutubeAudioWithHls(downloadError?.message)) {
         try {
             await run('yt-dlp', audioArgs(
                 youtubeArgs({ playerClients: 'web_safari' }),
@@ -667,18 +684,8 @@ export async function fetchAudio(video) {
         }
     }
 
-    // The tv/web clients sometimes expose no audio formats; yt-dlp's default clients do.
-    if (source === SOURCES.YOUTUBE && /Requested format is not available/i.test(downloadError?.message || '')) {
-        try {
-            await run('yt-dlp', audioArgs(youtubeArgs({ playerClients: 'default' }), formatSelector), { timeoutMs: 15 * 60 * 1000 });
-            downloadError = null;
-        } catch (err) {
-            downloadError = err;
-        }
-    }
-
     if (downloadError) {
-        if (source === SOURCES.YOUTUBE && isYoutubeAuthBlockedError(downloadError?.message)) {
+        if (isYoutube && isYoutubeAuthBlockedError(downloadError?.message)) {
             noteYoutubeAudioBlocked();
             const blocked = new Error('YouTube audio download is blocked by authentication/bot checks. Refresh YouTube cookies before retrying captionless videos.');
             blocked.code = YOUTUBE_AUDIO_BLOCKED_CODE;

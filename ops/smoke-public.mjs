@@ -55,9 +55,13 @@ for (const path of [
     await access(join(root, path));
 }
 
-const markedBundle = await readFile(join(root, 'public/vendor/marked.umd.js'), 'utf8');
-const purifyBundle = await readFile(join(root, 'public/vendor/purify.min.js'), 'utf8');
-assert.match(markedBundle.slice(0, 500), /marked v17\.0\.1/);
-assert.match(purifyBundle.slice(0, 500), /DOMPurify 3\.3\.1/);
+for (const [vendored, upstream] of [
+    ['public/vendor/marked.umd.js', 'node_modules/marked/lib/marked.umd.js'],
+    ['public/vendor/purify.min.js', 'node_modules/dompurify/dist/purify.min.js'],
+]) {
+    const bundle = await readFile(join(root, vendored));
+    const installed = await readFile(join(root, upstream));
+    assert.ok(bundle.equals(installed), `${vendored} differs from its installed package bundle`);
+}
 
 console.log('Public smoke passed: dependencies, configuration, core modules, and browser assets load without credentials.');

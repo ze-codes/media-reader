@@ -15,6 +15,7 @@ import {
     resolveCookieDirectory,
     selectYoutubeCookieSource,
     shouldRetryYoutubeAudioWithHls,
+    shouldRetryYoutubeAudioWithTvWeb,
     shouldTrackYoutubeCookieValidity,
     transcriptApiPayloadToText,
     transcriptApiPayloadToResult,
@@ -154,6 +155,13 @@ describe('ingest source detection', () => {
         expect(shouldRetryYoutubeAudioWithHls('unable to download video data: HTTP Error 403: Forbidden')).toBe(true);
         expect(shouldRetryYoutubeAudioWithHls('Sign in to confirm you are not a bot')).toBe(false);
         expect(shouldRetryYoutubeAudioWithHls('HTTP Error 404: Not Found')).toBe(false);
+    });
+
+    test('tries TV/web clients when the default YouTube players cannot open the audio', () => {
+        expect(shouldRetryYoutubeAudioWithTvWeb('ERROR: The page needs to be reloaded.')).toBe(true);
+        expect(shouldRetryYoutubeAudioWithTvWeb('ERROR: Requested format is not available.')).toBe(true);
+        expect(shouldRetryYoutubeAudioWithTvWeb('Sign in to confirm you are not a bot')).toBe(false);
+        expect(shouldRetryYoutubeAudioWithTvWeb('HTTP Error 403: Forbidden')).toBe(false);
     });
 
     test('normalizes TranscriptAPI responses', () => {
